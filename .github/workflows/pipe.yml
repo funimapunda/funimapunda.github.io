@@ -1,0 +1,31 @@
+name: asset pipeline
+on:
+  push:
+    branches: [pipeline]
+    paths: ['queries.json','picks.json']
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: search
+        if: hashFiles('picks.json') == ''
+        run: |
+          pip install pillow
+          python tools/search.py
+          python tools/sheet.py
+      - name: cut
+        if: hashFiles('picks.json') != ''
+        run: |
+          pip install "rembg[cpu]" pillow
+          python tools/cut.py
+      - name: commit
+        run: |
+          git config user.name "asset-bot"; git config user.email "actions@github.com"
+          git add -A candidates picked 2>/dev/null || true
+          git commit -m "assets" || echo nothing
+          git push
