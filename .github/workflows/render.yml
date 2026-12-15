@@ -1,0 +1,40 @@
+name: render
+on:
+  push:
+    branches: [pipeline]
+    paths: ['render/**']
+permissions:
+  contents: write
+concurrency: { group: render, cancel-in-progress: true }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ph_cache
+            blender
+          key: ph-${{ hashFiles('render/*.json') }}
+          restore-keys: ph-
+      - name: blender
+        run: |
+          if [ ! -x blender/blender ]; then
+            curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.3-linux-x64.tar.xz | tar xJ
+            mv blender-4.2.3-linux-x64 blender
+          fi
+          sudo apt-get -qq install -y libxi6 libxkbcommon0 libsm6 libgl1 >/dev/null || true
+      - name: render
+        run: |
+          for f in $(cat render/queue.txt); do
+            blender/blender -b -noaudio -P render/scene.py -- render/$f.json renders/$f 2>&1 | grep -E "FAILED|Error|DONE|Traceback|Saved" | tail -30
+          done
+          ls -R renders | head -50
+      - name: commit
+        run: |
+          git config user.name "asset-bot"; git config user.email "actions@github.com"
+          git add -A renders; git commit -m "renders" || echo nothing
+          git pull --rebase -q; git push

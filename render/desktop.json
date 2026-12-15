@@ -1,0 +1,17 @@
+{"name":"desktop","res":[1600,900],"samples":48,
+ "table":[1.6,1.0],"cloth":"gingham_check","cloth_scale":2.2,"cloth_rot":0,
+ "cloth_tint":[[0.16,0.24,0.12,1],[0.90,0.84,0.72,1]],
+ "hdri":"comfy_cafe","hdri_strength":0.55,
+ "sun":{"energy":4.0,"angle":1.0,"tilt":40,"azim":-50,"color":[1.0,0.85,0.66]},
+ "gobo":{"dist":1.4,"w":1.4,"h":1.0,"bar":0.04,"vx":[-0.35,0.35],"hy":[-0.25,0.25]},
+ "camera":{"z":1.8,"lens":60},
+ "objects":[
+  {"id":"matcha","kind":"matcha","index":1,"x":-0.28,"y":0.03,"scale":1.0},
+  {"id":"menu","kind":"card","index":2,"x":-0.03,"y":0.11,"w":0.12,"h":0.17,"rot":6},
+  {"id":"notes","asset":"office_notepads","index":3,"x":0.27,"y":-0.11,"rot":-14},
+  {"id":"cake","asset":"strawberry_chocolate_cake","index":4,"x":0.30,"y":0.15,"rot":0},
+  {"id":"post","asset":"postcard_set_01","index":5,"x":-0.06,"y":-0.17,"rot":10},
+  {"id":"croissant","asset":"croissant","index":0,"x":-0.44,"y":-0.17,"rot":35},
+  {"id":"plant","asset":"potted_plant_04","index":0,"x":0.55,"y":0.31,"rot":0},
+  {"id":"specs","asset":"round_spectacles","index":0,"x":0.10,"y":-0.24,"rot":-20}
+ ]}
