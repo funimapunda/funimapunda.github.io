@@ -2,7 +2,7 @@ name: asset pipeline
 on:
   push:
     branches: [pipeline]
-    paths: ['queries.json','picks.json']
+    paths: ['queries.json','picks.json','discover.txt']
 permissions:
   contents: write
 jobs:
@@ -12,14 +12,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
+      - name: discover
+        if: hashFiles('discover.txt') != ''
+        run: mkdir -p candidates && python tools/discover.py
       - name: search
-        if: hashFiles('picks.json') == ''
+        if: hashFiles('picks.json') == '' && hashFiles('discover.txt') == ''
         run: |
           pip install pillow
           python tools/search.py
           python tools/sheet.py
       - name: cut
-        if: hashFiles('picks.json') != ''
+        if: hashFiles('picks.json') != '' && hashFiles('discover.txt') == ''
         run: |
           pip install "rembg[cpu]" pillow
           python tools/cut.py
