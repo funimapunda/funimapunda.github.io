@@ -300,13 +300,14 @@ composer.addPass(grain);composer.addPass(new OutputPass());
 // hero: low 3/4 close-up of the latte; end: top-down over the table
 const H_D={pos:new THREE.Vector3(-0.15,0.19,0.16),tgt:new THREE.Vector3(-0.36,0.05,-0.06)};
 const H_M={pos:new THREE.Vector3(-0.27,0.30,0.22),tgt:new THREE.Vector3(-0.30,0.0,-0.03)};
+const H_T={pos:new THREE.Vector3(-0.19,0.23,0.20),tgt:new THREE.Vector3(-0.34,0.035,-0.05)};
 let H=H_D;
 const mid={pos:new THREE.Vector3(0.15,0.75,0.95),tgt:new THREE.Vector3(-0.05,0,-0.02)};
 let TOP={pos:new THREE.Vector3(0.02,1.9,0.02),tgt:new THREE.Vector3(0.02,0,0)};
 let portrait=false;
 function fitTop(){const a=innerWidth/innerHeight;portrait=a<1;const W=1.18,D=.74;const vf=camera.fov*Math.PI/180;
   const needH=portrait?W:D, needW=portrait?D:W; const dist=Math.max(needH/2/Math.tan(vf/2),needW/2/(Math.tan(vf/2)*a))*1.05;
-  TOP.pos.set(0.02,dist,0.0001+(portrait?0:0.02));TOP.tgt.set(0.02,0,0);H=portrait?H_M:H_D}
+  TOP.pos.set(0.02,dist,0.0001+(portrait?0:0.02));TOP.tgt.set(0.02,0,0);H=portrait?H_M:(a<1.45?H_T:H_D)}
 const tmpP=new THREE.Vector3(),tmpT=new THREE.Vector3(),up=new THREE.Vector3();
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function bez(a,b,c,t,out){const u=1-t;return out.set(0,0,0).addScaledVector(a,u*u).addScaledVector(b,2*u*t).addScaledVector(c,t*t)}
