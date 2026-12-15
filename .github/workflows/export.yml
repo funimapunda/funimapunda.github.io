@@ -1,0 +1,19 @@
+name: export
+on:
+  push:
+    branches: [pipeline]
+    paths: ['export/**']
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - run: python3 export/fetch.py
+      - run: |
+          git config user.name "asset-bot"; git config user.email "actions@github.com"
+          git add -A web_assets; git commit -m "web assets" || echo nothing
+          git pull --rebase -q; git push
