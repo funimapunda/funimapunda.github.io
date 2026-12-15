@@ -1,9 +1,9 @@
 # funimapunda.github.io
 
-My portfolio, built as an interactive 3D café with Three.js. Click the objects in the room to read about me, my projects, skills and experience.
+My portfolio: a matcha café table you scroll down into, built with Three.js. Start on a close-up latte, scroll to pull back to the whole table, then click the menu, polaroids, receipt or postcard to read about my skills, projects, experience and how to reach me.
 
 Live at **https://funimapunda.github.io**
 
 ## Credits
-- 3D models from the [Khronos glTF Sample Assets](https://github.com/KhronosGroup/glTF-Sample-Assets): barn lamp and candle holder © Wayfair (CC BY 4.0); refrigerator © Sean Thomas and Darmstadt Graphics Group (CC BY 4.0); plant © Darmstadt Graphics Group (CC BY 4.0); glass vase flowers (CC0).
-- Wood and brick textures from the [three.js](https://github.com/mrdoob/three.js) examples (MIT).
+- 3D models (croissant, strawberry cake, postcards, plants), the gingham fabric texture and the café lighting (comfy_cafe HDRI) are from [Poly Haven](https://polyhaven.com) under CC0.
+- Paper props (menu, receipt, postcard, polaroids) and the matcha latte are my own.
