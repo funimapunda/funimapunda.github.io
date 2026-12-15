@@ -26,6 +26,6 @@ jobs:
       - name: commit
         run: |
           git config user.name "asset-bot"; git config user.email "actions@github.com"
-          git add -A candidates picked 2>/dev/null || true
+          for d in candidates picked; do [ -d $d ] && git add -A $d; done
           git commit -m "assets" || echo nothing
           git push
