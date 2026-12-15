@@ -75,14 +75,23 @@ def bbox(objs):
 
 def place_asset(spec):
     aid = spec['asset']
-    path = ph_model(aid)
     before = set(o.name for o in bpy.data.objects)
-    with bpy.data.libraries.load(path, link=False) as (src, dst):
-        dst.objects = src.objects
     objs = []
-    for o in dst.objects:
-        if o is None: continue
-        scene.collection.objects.link(o); objs.append(o)
+    try:
+        path = ph_model(aid)
+        with bpy.data.libraries.load(path, link=False) as (src, dst):
+            dst.objects = src.objects
+        for o in dst.objects:
+            if o is None: continue
+            scene.collection.objects.link(o); objs.append(o)
+    except Exception as e:
+        print('blend failed, trying gltf', aid, e)
+        f = ph_files(aid)['gltf']; r = '2k' if '2k' in f else sorted(f)[0]; g = f[r]['gltf']
+        base = os.path.join(CACHE, aid, 'gltf' + r)
+        gp = fetch(g['url'], os.path.join(base, os.path.basename(g['url'])))
+        for rel, inc in g.get('include', {}).items(): fetch(inc['url'], os.path.join(base, rel))
+        bpy.ops.import_scene.gltf(filepath=gp)
+        objs = [o for o in bpy.data.objects if o.name not in before]
     inventory[aid] = [{'name': o.name, 'type': o.type, 'dims': list(o.dimensions)} for o in objs]
     keep = spec.get('only')
     if keep:
@@ -92,6 +101,17 @@ def place_asset(spec):
     for o in [o for o in objs if o.type in ('LIGHT', 'CAMERA')]:
         bpy.data.objects.remove(o, do_unlink=True); objs.remove(o)
     bpy.context.view_layer.update()
+    if spec.get('stack'):
+        meshes = [o for o in objs if o.type == 'MESH']
+        for o in meshes:
+            o.parent = None
+        for o, (dx, dy, dr) in zip(meshes, spec['stack']):
+            mn, mx = bbox([o]); c = (mn + mx) / 2
+            o.location -= Vector((c.x, c.y, 0))
+            bpy.context.view_layer.update()
+            o.matrix_world = mathutils.Matrix.Translation(Vector((dx, dy, 0))) @ mathutils.Matrix.Rotation(math.radians(dr), 4, 'Z') @ o.matrix_world
+            o.location.z += 0.0004 * meshes.index(o)
+        bpy.context.view_layer.update()
     root = bpy.data.objects.new('ROOT_' + spec['id'], None); scene.collection.objects.link(root)
     mn, mx = bbox(objs)
     c = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
@@ -104,6 +124,8 @@ def place_asset(spec):
     root.location = (spec['x'], spec['y'], spec.get('z', 0))
     for o in objs:
         o.pass_index = spec.get('index', 0)
+        if spec.get('shadow_only'):
+            o.visible_camera = False; o.visible_glossy = False
     return objs
 
 def mat_principled(name, color=(0.8, 0.8, 0.8, 1), rough=0.5, **kw):
@@ -152,14 +174,14 @@ def matcha_cup(spec):
     tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
     # latte art: radial gradient rings warped by noise (rosetta-ish)
-    wave = nt.nodes.new('ShaderNodeTexWave'); wave.wave_type = 'RINGS'; wave.inputs['Scale'].default_value = 9; wave.inputs['Distortion'].default_value = 6; wave.inputs['Detail'].default_value = 1
+    wave = nt.nodes.new('ShaderNodeTexNoise'); wave.inputs['Scale'].default_value = 40; wave.inputs['Detail'].default_value = 3
     nt.links.new(mp.outputs['Vector'], wave.inputs['Vector'])
     grad = nt.nodes.new('ShaderNodeTexGradient'); grad.gradient_type = 'SPHERICAL'
-    mp2 = nt.nodes.new('ShaderNodeMapping'); mp2.inputs['Scale'].default_value = (28, 34, 28); mp2.inputs['Location'].default_value = (0, -0.1, 0)
+    mp2 = nt.nodes.new('ShaderNodeMapping'); mp2.inputs['Scale'].default_value = (22, 22, 22)
     nt.links.new(tc.outputs['Object'], mp2.inputs['Vector']); nt.links.new(mp2.outputs['Vector'], grad.inputs['Vector'])
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'
     nt.links.new(wave.outputs['Fac'], mul.inputs[0]); nt.links.new(grad.outputs['Fac'], mul.inputs[1])
-    r2 = nt.nodes.new('ShaderNodeValToRGB'); r2.color_ramp.elements[0].position = 0.22; r2.color_ramp.elements[0].color = (0.30, 0.43, 0.11, 1); r2.color_ramp.elements[1].position = 0.32; r2.color_ramp.elements[1].color = (0.86, 0.88, 0.74, 1)
+    r2 = nt.nodes.new('ShaderNodeValToRGB'); r2.color_ramp.elements[0].position = 0.0; r2.color_ramp.elements[0].color = (0.25, 0.38, 0.08, 1); r2.color_ramp.elements[1].position = 0.55; r2.color_ramp.elements[1].color = (0.62, 0.72, 0.38, 1)
     nt.links.new(mul.outputs['Value'], r2.inputs['Fac']); nt.links.new(r2.outputs['Color'], lb.inputs['Base Color'])
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.08
     n2 = nt.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 900
@@ -172,15 +194,22 @@ def matcha_cup(spec):
 
 def paper_card(spec):
     w, h = spec.get('w', 0.11), spec.get('h', 0.16)
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(spec['x'], spec['y'], 0.0006))
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(spec['x'], spec['y'], spec.get('z', 0.0006)))
     o = bpy.context.object; o.name = spec['id']; o.scale = (w, h, 1); o.rotation_euler.z = math.radians(spec.get('rot', 0))
     bpy.ops.object.transform_apply(scale=True)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=24); bpy.ops.object.mode_set(mode='OBJECT')
     sol = o.modifiers.new('sol', 'SOLIDIFY'); sol.thickness = 0.0004
     m, b = mat_principled('paper_' + spec['id'], tuple(spec.get('color', (0.93, 0.91, 0.86, 1))), 0.85, **{'Sheen Weight': 0.3})
     nt = m.node_tree
     n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 1500; n.inputs['Detail'].default_value = 6
     bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.12
     nt.links.new(n.outputs['Fac'], bump.inputs['Height']); nt.links.new(bump.outputs['Normal'], b.inputs['Normal'])
+    if spec.get('tex'):
+        t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.abspath(spec['tex']))
+        nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
+    if spec.get('curl'):
+        bd = o.modifiers.new('curl', 'SIMPLE_DEFORM'); bd.deform_method = 'BEND'; bd.angle = math.radians(spec['curl']); bd.deform_axis = 'X'
+        o.modifiers.move(1, 0) if len(o.modifiers) > 1 else None
     o.data.materials.append(m); o.pass_index = spec.get('index', 0)
     return [o]
 
@@ -247,7 +276,7 @@ if g:
     gob = bpy.data.objects.new('gobo', None); scene.collection.objects.link(gob)
     gob.location = center; gob.rotation_euler = sun.rotation_euler
     W, H, t = g.get('w', 1.6), g.get('h', 1.2), g.get('bar', 0.035)
-    bars = [(0, 0, t, H * 3), (0, 0, W * 3, t)] + [(x, 0, t, H * 3) for x in g.get('vx', [-0.45, 0.45])] + [(0, y, W * 3, t) for y in g.get('hy', [-0.35, 0.35])]
+    bars = [(0, 0, t, H), (0, 0, W, t)] + [(x, 0, t, H) for x in g.get('vx', [-0.45, 0.45])] + [(0, y, W, t) for y in g.get('hy', [-0.35, 0.35])]
     for i, (x, y, w, h) in enumerate(bars):
         bpy.ops.mesh.primitive_cube_add(size=1); bo = bpy.context.object
         bo.scale = (w, h, 0.01); bo.location = (x, y, 0); bo.parent = gob
